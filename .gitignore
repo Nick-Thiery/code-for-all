@@ -45,3 +45,7 @@ next-env.d.ts
 /playwright-report/
 # next-agents-md
 .next-docs/
+
+# project-smile
+/project-smile/test/.tmp/
+/project-smile/.clasp.json

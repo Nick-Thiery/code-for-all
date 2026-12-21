@@ -20,6 +20,8 @@ const eslintConfig = [
       "next-env.d.ts",
       // Exported from Claude Design as a reference; not part of the app.
       "design/**",
+      // Project SMILE: a separate Google Apps Script project with its own tests.
+      "project-smile/**",
     ],
   },
 ];
