@@ -55,6 +55,7 @@
       <div class="row"><button type="button" id="copy2">Copy the link</button></div></div>
     </div>
   </div>
+  <p class="muted">Does the link say "Sorry, unable to open the file at this time"? In Apps Script, open <b>Deploy &gt; Manage deployments</b>, check <b>Who has access</b> is <b>Anyone</b>, copy the <b>Web app URL</b> and <button type="button" id="change">paste it again</button>.</p>
   <p class="warn"><b>Keep this link private.</b> Anyone with it can check people in and see the names on the list (not phone numbers). If a phone or laptop with the link is lost, choose <b>Project SMILE &gt; Testing and security &gt; Change the scanner key</b>.</p>
 </div>
 <p id="err" class="error" role="alert"></p>
@@ -88,6 +89,11 @@
     button.textContent = ok ? 'Copied' : 'Select and copy it';
     setTimeout(function () { button.textContent = 'Copy the link'; }, 2500);
   }
+  el('change').addEventListener('click', function () {
+    el('ready').hidden = true;
+    el('deploy').hidden = false;
+    el('address').focus();
+  });
   el('copy').addEventListener('click', function () { copy(el('link'), el('copy')); });
   el('copy2').addEventListener('click', function () { copy(el('link2'), el('copy2')); });
   el('save').addEventListener('click', function () {

@@ -506,13 +506,14 @@ test('the scanner link needs the web app address, and includes the key', () => {
   assert.throws(() => gas.run('apiBootstrap', old), /out of date/);
 });
 
-test('the web app address found automatically is used if it is an /exec address', () => {
-  const gas = createGas({ now: MONDAY, quiet: true, webAppUrl: 'https://script.google.com/macros/s/AUTO/exec' });
+test('the scanner link uses only the address pasted from Deploy, never a guessed one', () => {
+  // ScriptApp.getService().getUrl() can name the test deployment, which phones can't open.
+  const gas = createGas({ now: MONDAY, quiet: true, webAppUrl: 'https://script.google.com/macros/s/HEAD/exec' });
   gas.run('setUp');
-  assert.match(gas.run('scannerLinkInfo').link, /AUTO\/exec\?key=/);
-  const dev = createGas({ now: MONDAY, quiet: true, webAppUrl: 'https://script.google.com/macros/s/AUTO/dev' });
-  dev.run('setUp');
-  assert.equal(dev.run('scannerLinkInfo').link, '');
+  assert.equal(gas.run('scannerLinkInfo').link, '');
+  const info = gas.run('saveWebAppAddress', 'https://script.google.com/macros/s/PASTED/exec');
+  assert.match(info.link, /PASTED\/exec\?key=/);
+  assert.throws(() => gas.run('saveWebAppAddress', 'https://script.google.com/macros/s/PASTED/dev'), /ends with \/exec/);
 });
 
 // ------------------------------------------------------------------ made-up data

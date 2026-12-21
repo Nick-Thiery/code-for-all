@@ -1851,14 +1851,10 @@ function showScannerLinkDialog() {
 function scannerLinkInfo() {
   requireAdmin_();
   const settings = readSettings_();
+  // Only the address pasted from Deploy. ScriptApp.getService().getUrl() can
+  // give the test deployment's address, which phones can't open ("Sorry,
+  // unable to open the file at this time").
   let base = settings.webAppUrl;
-  if (!base) {
-    try {
-      base = ScriptApp.getService().getUrl() || '';
-    } catch (err) {
-      base = '';
-    }
-  }
   if (base && !/\/exec$/.test(base)) base = '';
   const key = scannerKey_();
   const link = base ? base + '?key=' + encodeURIComponent(key) : '';
