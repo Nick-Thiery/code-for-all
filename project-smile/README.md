@@ -77,6 +77,7 @@ A green tick means checked in. "Already checked in" is fine. A red cross means t
 Do this on at least one iPhone and one Android phone, with the scanner link from step 5. Write down the phone model, the system version and the browser for each.
 
 1. Open the scanner link in **Safari** (iPhone) or **Chrome** (Android). Choose a centre.
+   - If it says "Sorry, unable to open the file at this time" on the phone but the link works on a laptop, the phone's browser is signed in to Google (often to more than one account), and Apps Script pages fail then. Open the link in an Incognito tab, or in a browser that isn't signed in to Google. Door phones should always use one of those.
 2. Tap **Scan with camera**. Does the phone ask for the camera, and does the picture show? Hold a printed card in the box: does it check in within a couple of seconds?
 3. If the camera didn't open, the page shows "The camera didn't open" and moves **Take a photo of the card** first. Tap it, take a photo of a card and confirm the photo. Does it check in?
 4. **Find a name** and check someone in by hand.
