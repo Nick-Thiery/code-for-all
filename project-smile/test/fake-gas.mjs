@@ -421,9 +421,15 @@ export function createGas(options = {}) {
       flush() {},
     },
     HtmlService: {
+      // Files are found by their exact project name. htmlNameSuffix: '.html'
+      // copies an admin who typed "Scanner.html" (saved as Scanner.html.html);
+      // missingHtml leaves files out.
       createHtmlOutputFromFile: (name) => {
-        const file = built['apps-script/' + name + '.html'];
-        if (file === undefined) throw new Error('No HTML file called ' + name);
+        const suffix = options.htmlNameSuffix || '';
+        const base = suffix && name.endsWith(suffix) ? name.slice(0, -suffix.length) : (suffix ? null : name);
+        const missing = (options.missingHtml || []).includes(base);
+        const file = base === null || missing ? undefined : built['apps-script/' + base + '.html'];
+        if (file === undefined) throw new Error('No HTML file named ' + name + ' was found.');
         return htmlOutput(file);
       },
       createHtmlOutput: (html) => htmlOutput(html || ''),

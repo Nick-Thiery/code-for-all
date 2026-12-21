@@ -7,7 +7,7 @@
 /** Menu: Print QR cards. */
 function showCardsDialog() {
   requireAdmin_();
-  const html = HtmlService.createHtmlOutputFromFile('Cards').setWidth(980).setHeight(720);
+  const html = htmlFile_('Cards').setWidth(980).setHeight(720);
   SpreadsheetApp.getUi().showModalDialog(html, 'Print QR cards');
 }
 

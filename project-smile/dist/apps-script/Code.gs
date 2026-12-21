@@ -300,6 +300,24 @@ function isYes_(value) {
   return /^(y|yes|true|1)$/i.test(String(value || '').trim());
 }
 
+/**
+ * Opens one of the project's HTML files (Scanner, Cards or Link). A file
+ * typed in as "Scanner.html" is saved as "Scanner.html.html", so that name is
+ * accepted too, and a missing file gets a message that says how to add it.
+ */
+function htmlFile_(name) {
+  const names = [name, name + '.html', name + '.html.html'];
+  for (let i = 0; i < names.length; i++) {
+    try {
+      return HtmlService.createHtmlOutputFromFile(names[i]);
+    } catch (e) {
+      /* try the next spelling */
+    }
+  }
+  throw new Error('The ' + name + ' file is missing. In Apps Script, click + > HTML, call it ' + name +
+    ' and paste ' + name + '.html into it.');
+}
+
 function escapeHtml_(value) {
   return String(value === null || value === undefined ? '' : value)
     .replace(/&/g, '&amp;')
@@ -872,7 +890,7 @@ function doGet(e) {
       .setTitle('Project SMILE check-in')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   }
-  return HtmlService.createHtmlOutputFromFile('Scanner')
+  return htmlFile_('Scanner')
     .setTitle(readSettings_().programme + ' check-in')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
@@ -1825,7 +1843,7 @@ function installTriggers_() {
 /** Menu: Get the scanner link. */
 function showScannerLinkDialog() {
   requireAdmin_();
-  const html = HtmlService.createHtmlOutputFromFile('Link').setWidth(640).setHeight(620);
+  const html = htmlFile_('Link').setWidth(640).setHeight(620);
   SpreadsheetApp.getUi().showModalDialog(html, 'Scanner link');
 }
 
@@ -1903,7 +1921,7 @@ function setSetting_(label, value) {
 /** Menu: Print QR cards. */
 function showCardsDialog() {
   requireAdmin_();
-  const html = HtmlService.createHtmlOutputFromFile('Cards').setWidth(980).setHeight(720);
+  const html = htmlFile_('Cards').setWidth(980).setHeight(720);
   SpreadsheetApp.getUi().showModalDialog(html, 'Print QR cards');
 }
 

@@ -26,7 +26,7 @@ function doGet(e) {
       .setTitle('Project SMILE check-in')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   }
-  return HtmlService.createHtmlOutputFromFile('Scanner')
+  return htmlFile_('Scanner')
     .setTitle(readSettings_().programme + ' check-in')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }

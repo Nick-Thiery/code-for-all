@@ -451,6 +451,22 @@ test('names and notes in the email are escaped', () => {
 
 // ------------------------------------------------------------------ cards and the scanner link
 
+test('HTML files typed in as "Scanner.html" still work, and a missing one says how to add it', () => {
+  const gas = createGas({ now: MONDAY, quiet: true, htmlNameSuffix: '.html' });
+  gas.run('setUp');
+  gas.asVisitor();
+  const page = gas.run('doGet', { parameter: { key: key(gas) } });
+  assert.match(page.getContent(), /<title>Project SMILE check-in<\/title>/);
+  gas.asAdmin();
+  gas.run('showCardsDialog');
+  gas.run('showScannerLinkDialog');
+  assert.equal(gas.state.dialogs.length, 2);
+
+  const missing = createGas({ now: MONDAY, quiet: true, missingHtml: ['Cards'] });
+  missing.run('setUp');
+  assert.throws(() => missing.run('showCardsDialog'), /The Cards file is missing\. In Apps Script, click \+ > HTML, call it Cards/);
+});
+
 test('cards hold only the ID in the QR code, with the name printed if Settings says so', () => {
   const gas = setup();
   importPilot(gas);

@@ -196,7 +196,7 @@ function installTriggers_() {
 /** Menu: Get the scanner link. */
 function showScannerLinkDialog() {
   requireAdmin_();
-  const html = HtmlService.createHtmlOutputFromFile('Link').setWidth(640).setHeight(620);
+  const html = htmlFile_('Link').setWidth(640).setHeight(620);
   SpreadsheetApp.getUi().showModalDialog(html, 'Scanner link');
 }
 

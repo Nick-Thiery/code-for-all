@@ -177,6 +177,8 @@ const otherOrigin = `http://localhost:${server.address().port}`;
 const gasForCamera = newGas();
 const video = cameraVideo(gasForCamera, 'SM0002', join(tmp, 'card.y4m'));
 const browser = await chromium.launch({
+  // CHROMIUM_PATH: use an installed Chromium when Playwright's own download doesn't match.
+  executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${video}`],
 });
 
