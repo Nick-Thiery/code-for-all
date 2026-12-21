@@ -102,6 +102,10 @@ Read the matching page in `.next-docs/` before writing Next.js code; this projec
 - Never log, store or send learner prompt text anywhere except the practice request itself. localStorage holds only lesson progress (`cfa:completed-lessons`), quiz results (`cfa:quiz-results`: score and lessons to review, never answer text), mastery levels (`cfa:mastery`: lesson id to level), checklist ticks (`cfa:checklists`), saved work (`cfa:saved-work`: id to the text a learner saved in a `<SaveHere>` box or a practice card's draft, on this device only, shown back by `<SavedWork>`; lib/saved-work.ts) and the theme (`cfa:theme`).
 - No personal data in images: no emails, account IDs, API keys, faces, full names, usernames or avatars. Crop it out or use a `<Placeholder>` saying why.
 
+## Project SMILE
+
+- `project-smile/` is a separate tool (QR code attendance in a Google Sheet, Google Apps Script), not part of the course site; none of the rules above apply to it. Its README.md explains it. Edit `src/`, then `npm run build`, `npm test` and `npm run test:browser` in that folder; `dist/` is committed and CI checks it matches. Made-up data only: no real names or phone numbers until the client's NDA is signed.
+
 ## Git
 
 - Work on a branch and open a pull request. Never commit to `main` directly.

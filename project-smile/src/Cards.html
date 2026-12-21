@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 15px/1.45 Arial, Helvetica, sans-serif; color: #16181d; margin: 0; padding: 12px 16px; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  button { font: inherit; min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 2px solid #16181d; background: #fff; cursor: pointer; font-weight: bold; }
+  button.primary { background: #16181d; color: #fff; }
+  select, input[type=search] { font: inherit; min-height: 40px; padding: 4px 8px; border: 2px solid #c9ced8; border-radius: 8px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .list { columns: 3 220px; column-gap: 20px; border: 1px solid #c9ced8; border-radius: 8px; padding: 8px 10px; max-height: 420px; overflow: auto; }
+  .list label { display: flex; gap: 8px; align-items: center; break-inside: avoid; min-height: 32px; }
+  .muted { color: #4a4f59; }
+  .error { color: #b3261e; font-weight: bold; }
+  iframe { width: 100%; height: 520px; border: 1px solid #c9ced8; border-radius: 8px; background: #eee; }
+  [hidden] { display: none !important; }
+  a.button { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 2px solid #16181d; color: #16181d; text-decoration: none; font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="pick">
+  <h2>Who needs a card?</h2>
+  <div class="bar">
+    <label for="centre" class="muted">Show</label>
+    <select id="centre"><option value="">Everyone</option></select>
+    <input id="search" type="search" placeholder="Find a name" aria-label="Find a name">
+    <button type="button" id="all">Tick all shown</button>
+    <button type="button" id="none">Untick all</button>
+  </div>
+  <div class="list" id="list"><span class="muted">Loading…</span></div>
+  <p class="muted"><span id="count">0</span> ticked. A lost card? Tick just that person: the new card has the same ID, so their attendance carries on.</p>
+  <div class="bar">
+    <button type="button" class="primary" id="make">Make the cards</button>
+    <span id="msg" class="error" role="alert"></span>
+  </div>
+</div>
+<div id="preview" hidden>
+  <div class="bar">
+    <button type="button" class="primary" id="print">Print</button>
+    <a class="button" id="download" download="smile-cards.html" href="#">Download to print</a>
+    <button type="button" id="back">Back</button>
+    <span class="muted">If Print doesn't open, download the page, open it, and print from your browser. Print at 100% (actual size), with headers and footers off.</span>
+  </div>
+  <iframe id="frame" title="Cards to print"></iframe>
+</div>
+<script>
+  var people = [];
+  var ticked = {};
+  var el = function (id) { return document.getElementById(id); };
+
+  function shown() {
+    var centre = el('centre').value;
+    var q = el('search').value.trim().toLowerCase();
+    return people.filter(function (p) {
+      return (!centre || p.centres.indexOf(centre) !== -1) && (!q || p.name.toLowerCase().indexOf(q) !== -1 || p.id.toLowerCase() === q);
+    });
+  }
+  function render() {
+    var list = el('list');
+    list.textContent = '';
+    var rows = shown();
+    if (!rows.length) list.innerHTML = '<span class="muted">No one here. Add people with the Import tab first.</span>';
+    rows.forEach(function (p) {
+      var label = document.createElement('label');
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !!ticked[p.id];
+      box.addEventListener('change', function () { ticked[p.id] = box.checked; count(); });
+      label.appendChild(box);
+      label.appendChild(document.createTextNode(p.name + ' (' + p.id + ')'));
+      list.appendChild(label);
+    });
+    count();
+  }
+  function count() {
+    el('count').textContent = Object.keys(ticked).filter(function (k) { return ticked[k]; }).length;
+  }
+  el('centre').addEventListener('change', render);
+  el('search').addEventListener('input', render);
+  el('all').addEventListener('click', function () { shown().forEach(function (p) { ticked[p.id] = true; }); render(); });
+  el('none').addEventListener('click', function () { ticked = {}; render(); });
+  el('back').addEventListener('click', function () { el('preview').hidden = true; el('pick').hidden = false; });
+  el('make').addEventListener('click', function () {
+    var ids = Object.keys(ticked).filter(function (k) { return ticked[k]; });
+    el('msg').textContent = '';
+    if (!ids.length) { el('msg').textContent = 'Tick at least one person.'; return; }
+    el('make').disabled = true;
+    el('make').textContent = 'Making ' + ids.length + ' card' + (ids.length === 1 ? '' : 's') + '…';
+    google.script.run
+      .withSuccessHandler(function (html) {
+        el('make').disabled = false;
+        el('make').textContent = 'Make the cards';
+        el('frame').srcdoc = html;
+        el('download').href = 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+        el('pick').hidden = true;
+        el('preview').hidden = false;
+      })
+      .withFailureHandler(function (err) {
+        el('make').disabled = false;
+        el('make').textContent = 'Make the cards';
+        el('msg').textContent = err.message || String(err);
+      })
+      .cardsHtml(ids);
+  });
+  el('print').addEventListener('click', function () {
+    var frame = el('frame');
+    try {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    } catch (e) {
+      el('msg').textContent = 'Printing from here was blocked. Use "Download to print".';
+    }
+  });
+
+  google.script.run
+    .withSuccessHandler(function (data) {
+      people = data.people;
+      data.centres.forEach(function (c) {
+        var o = document.createElement('option');
+        o.value = c;
+        o.textContent = c;
+        el('centre').appendChild(o);
+      });
+      people.forEach(function (p) { ticked[p.id] = true; });
+      render();
+    })
+    .withFailureHandler(function (err) {
+      el('list').innerHTML = '';
+      el('msg').textContent = err.message || String(err);
+    })
+    .cardsList();
+</script>
+</body>
+</html>

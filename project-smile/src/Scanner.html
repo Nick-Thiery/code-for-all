@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project SMILE check-in</title>
+<!--STANDALONE_HEAD-->
+<style>
+  :root {
+    --ink: #16181d; --muted: #4a4f59; --line: #c9ced8; --paper: #ffffff; --wash: #f3f5f8;
+    --ok: #146c2e; --ok-bg: #e6f4ea; --warn: #7a4f00; --warn-bg: #fff4d6;
+    --bad: #b3261e; --bad-bg: #fdecea; --info: #1d4f91; --info-bg: #e8f0fb; --focus: #1d4f91;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 18px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: var(--wash); }
+  main { max-width: 760px; margin: 0 auto; padding: 12px 16px 48px; }
+  h1, h2 { line-height: 1.2; }
+  button, input, select { font: inherit; color: inherit; }
+  button { min-height: 48px; padding: 10px 16px; border-radius: 10px; border: 2px solid var(--ink); background: var(--paper); cursor: pointer; font-weight: 600; }
+  button.primary { background: var(--ink); color: #fff; }
+  button.link { border: 0; background: none; text-decoration: underline; min-height: 44px; padding: 8px; font-weight: 500; }
+  button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  input, select { min-height: 48px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--paper); width: 100%; }
+  label { font-weight: 600; display: block; margin: 0 0 4px; }
+  .hint { color: var(--muted); font-size: 16px; margin: 6px 0 0; }
+  [hidden] { display: none !important; }
+
+  .top { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 2px solid var(--line); }
+  .top-inner { max-width: 760px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 20px; }
+  .conn { font-size: 15px; padding: 4px 10px; border-radius: 999px; background: var(--wash); border: 1px solid var(--line); }
+  .conn::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--muted); vertical-align: 0; }
+  .conn.online::before { background: var(--ok); }
+  .conn.offline { background: var(--warn-bg); border-color: var(--warn); }
+  .conn.offline::before { background: var(--warn); }
+  .conn.problem { background: var(--bad-bg); border-color: var(--bad); }
+  .conn.problem::before { background: var(--bad); }
+
+  .banner { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; border: 2px solid var(--bad); background: var(--bad-bg); }
+  .card { background: var(--paper); border: 2px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 12px; }
+
+  .centre-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .today { font-size: 16px; color: var(--muted); white-space: nowrap; }
+
+  .result { display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: center; margin-top: 12px; padding: 16px; border-radius: 14px; border: 3px solid var(--line); background: var(--paper); min-height: 120px; }
+  .result .icon { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 44px; font-weight: 800; color: #fff; background: var(--muted); }
+  .result .title { font-size: 28px; font-weight: 800; overflow-wrap: anywhere; }
+  .result .detail { font-size: 18px; color: var(--ink); }
+  .result .undo { grid-column: 2; justify-self: start; }
+  .result.ok, .result.already { border-color: var(--ok); background: var(--ok-bg); }
+  .result.ok .icon, .result.already .icon { background: var(--ok); }
+  .result.saved { border-color: var(--warn); background: var(--warn-bg); }
+  .result.saved .icon { background: var(--warn); }
+  .result.bad { border-color: var(--bad); background: var(--bad-bg); }
+  .result.bad .icon { background: var(--bad); }
+  .result.info { border-color: var(--info); background: var(--info-bg); }
+  .result.info .icon { background: var(--info); }
+
+  .code-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+  #code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 22px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .actions { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+  @media (min-width: 640px) { .actions { grid-template-columns: repeat(3, 1fr); } }
+  .actions .preferred { border-width: 3px; background: var(--info-bg); }
+
+  .camera video { width: 100%; max-height: 60vh; border-radius: 10px; background: #000; display: block; }
+  .camera .frame { position: relative; }
+  .camera .frame::after { content: ""; position: absolute; inset: 18% 22%; border: 4px solid rgba(255,255,255,0.85); border-radius: 12px; pointer-events: none; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+
+  .people { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+  .people button { width: 100%; text-align: left; font-weight: 500; border-width: 2px; border-color: var(--line); }
+  .people .role { color: var(--muted); font-size: 16px; }
+
+  .recent h2 { font-size: 20px; margin: 0 0 6px; }
+  .recent ul { list-style: none; margin: 0; padding: 0; }
+  .recent li { display: grid; grid-template-columns: 4.2em 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .recent li:first-child { border-top: 0; }
+  .recent .time { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .recent .who { overflow-wrap: anywhere; }
+  .recent .state { display: block; font-size: 15px; color: var(--muted); }
+  .recent .state.waiting { color: var(--warn); }
+  .recent .state.bad { color: var(--bad); }
+  .recent li.undone .who { text-decoration: line-through; color: var(--muted); }
+  .recent button { min-height: 44px; padding: 6px 12px; font-size: 16px; }
+  details.more { margin-top: 16px; }
+  details.more summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 600; }
+  .check { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+  .check input { width: 24px; min-height: 24px; height: 24px; }
+  .check label { margin: 0; font-weight: 500; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand"><span id="programme">Project SMILE</span> check-in</div>
+    <div class="conn" id="conn" role="status">Starting…</div>
+  </div>
+</header>
+<main>
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <section id="needsLink" class="card" hidden>
+    <h1>Open this page from the scanner link</h1>
+    <p>This page needs the scanner link from the sheet. Ask your admin: it's in the sheet under <b>Project SMILE &gt; Get the scanner link</b>.</p>
+  </section>
+
+  <div id="app">
+    <div class="card">
+      <div class="centre-head"><label for="centre">Centre</label><span class="today" id="today"></span></div>
+      <select id="centre"></select>
+      <p class="hint" id="centreHint" hidden></p>
+    </div>
+
+    <section id="result" class="result idle" aria-live="assertive" aria-atomic="true">
+      <div class="icon" id="resultIcon" aria-hidden="true">✓</div>
+      <div>
+        <div class="title" id="resultTitle">Ready</div>
+        <div class="detail" id="resultDetail">Scan a card, take a photo of it, or find a name.</div>
+      </div>
+      <button type="button" class="undo" id="resultUndo" hidden>Undo this check-in</button>
+    </section>
+
+    <form id="codeForm" class="card" autocomplete="off">
+      <label for="code">Card number</label>
+      <div class="code-row">
+        <input id="code" name="code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="codeHint">
+        <button type="submit" class="primary">Check in</button>
+      </div>
+      <p class="hint" id="codeHint">A USB scanner types here by itself. You can also type the number printed on the card, like SM0012.</p>
+    </form>
+
+    <div class="actions" id="actions">
+      <button type="button" id="cameraBtn">Scan with camera</button>
+      <button type="button" id="photoBtn">Take a photo of the card</button>
+      <button type="button" id="findBtn">Forgot card? Find a name</button>
+    </div>
+    <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+
+    <section id="camera" class="camera card" hidden aria-label="Camera">
+      <div class="frame"><video id="video" playsinline muted autoplay></video></div>
+      <p class="hint">Hold the card so its QR code fills the white box. It checks in by itself.</p>
+      <div class="row"><button type="button" id="cameraStop">Stop the camera</button></div>
+    </section>
+
+    <section id="find" class="card" hidden aria-label="Find a name">
+      <label for="findInput">Type part of their name</label>
+      <input id="findInput" type="search" autocomplete="off" autocorrect="off" spellcheck="false">
+      <p class="hint" id="findHint"></p>
+      <ul class="people" id="findList"></ul>
+      <div id="confirm" class="card" hidden>
+        <p style="margin:0 0 10px">Check in <b id="confirmName"></b> at <b id="confirmCentre"></b>?</p>
+        <div class="row">
+          <button type="button" class="primary" id="confirmYes">Check in</button>
+          <button type="button" id="confirmNo">Cancel</button>
+        </div>
+      </div>
+      <div class="row"><button type="button" class="link" id="findClose">Close</button></div>
+    </section>
+
+    <section class="recent card" aria-labelledby="recentTitle">
+      <h2 id="recentTitle">Checked in today on this device: <span id="count">0</span></h2>
+      <ul id="recent"></ul>
+      <p class="hint" id="recentEmpty">Nobody yet.</p>
+    </section>
+
+    <details class="more card">
+      <summary>Settings for this device</summary>
+      <div class="check"><input type="checkbox" id="soundOn" checked><label for="soundOn">Beep after each scan</label></div>
+      <p class="hint">Scans are sent to the sheet straight away. If the Wi-Fi drops, they are kept on this device and sent when it's back: keep this page open until the top of the page says everything is sent.</p>
+      <p class="hint" id="deviceLine"></p>
+    </details>
+  </div>
+</main>
+<canvas id="canvas" hidden></canvas>
+<!--JSQR-->
+<script>
+(function () {
+  'use strict';
+
+  // ------------------------------------------------------------ storage
+  // Only card IDs, times and the centre are kept on the device: never names.
+  var memory = {};
+  var store = {
+    get: function (k, fallback) {
+      try {
+        var v = window.localStorage.getItem('smile:' + k);
+        return v === null ? fallback : JSON.parse(v);
+      } catch (e) {
+        return Object.prototype.hasOwnProperty.call(memory, k) ? memory[k] : fallback;
+      }
+    },
+    set: function (k, v) {
+      memory[k] = v;
+      try { window.localStorage.setItem('smile:' + k, JSON.stringify(v)); } catch (e) { /* memory only */ }
+    }
+  };
+
+  // ------------------------------------------------------------ server
+  var standalone = !!window.SMILE_STANDALONE;
+  var config = { key: '', api: '' };
+
+  function callServer(fn, args) {
+    var timeoutMs = 30000;
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        var err = new Error('No answer from the sheet.');
+        err.network = true;
+        reject(err);
+      }, timeoutMs);
+      function finish(fnc, value) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        fnc(value);
+      }
+      if (!standalone && window.google && google.script && google.script.run) {
+        var runner = google.script.run
+          .withSuccessHandler(function (r) { finish(resolve, r); })
+          .withFailureHandler(function (e) {
+            var err = e instanceof Error ? e : new Error(String(e && e.message || e));
+            err.network = /network|connection|http 0|failed to fetch/i.test(err.message);
+            finish(reject, err);
+          });
+        runner[fn].apply(runner, args);
+        return;
+      }
+      fetch(config.api, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ fn: fn, args: args }),
+        redirect: 'follow'
+      }).then(function (res) {
+        if (!res.ok) throw new Error('The sheet answered with an error (' + res.status + ').');
+        return res.json();
+      }).then(function (json) {
+        if (json && json.error) {
+          finish(reject, new Error(json.error));
+        } else {
+          finish(resolve, json ? json.result : null);
+        }
+      }).catch(function (e) {
+        var err = e instanceof Error ? e : new Error(String(e));
+        if (e instanceof TypeError) err.network = true;
+        finish(reject, err);
+      });
+    });
+  }
+
+  function getConfig() {
+    if (standalone) {
+      var hash = String(location.hash || '').replace(/^#/, '');
+      var params = {};
+      hash.split('&').forEach(function (part) {
+        var i = part.indexOf('=');
+        if (i > 0) params[decodeURIComponent(part.slice(0, i))] = decodeURIComponent(part.slice(i + 1));
+      });
+      if (params.api && params.key) {
+        store.set('config', { api: params.api, key: params.key });
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+      }
+      var saved = store.get('config', null);
+      return Promise.resolve(saved && saved.api && saved.key ? saved : null);
+    }
+    return new Promise(function (resolve) {
+      if (!(window.google && google.script && google.script.url)) return resolve(null);
+      google.script.url.getLocation(function (loc) {
+        var key = loc && loc.parameter && loc.parameter.key;
+        resolve(key ? { key: key, api: '' } : null);
+      });
+    });
+  }
+
+  // ------------------------------------------------------------ state
+  var el = function (id) { return document.getElementById(id); };
+  var roster = null;          // Map of id -> {name, role}; memory only
+  var centres = [];           // [{name, weekdays}]
+  var idPattern = /SM\d{4,}/i;
+  var programme = 'Project SMILE';
+  var queue = store.get('queue', []);       // ops waiting to be sent
+  var day = store.get('day', null);         // {date, entries: [{ref, id, centre, time, how, status, note}]}
+  var syncing = false;
+  var retryDelay = 5000;
+  var retryTimer = null;
+  var lastProblem = '';
+  var offline = false;        // the last attempt to reach the sheet failed
+  var bootstrapped = false;
+  var shownRef = null;
+  var idleTimer = null;
+  var device = deviceName();
+
+  function localDateKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function timeText(ms) { var d = new Date(ms); return d.getHours() + ':' + pad(d.getMinutes()); }
+  function newRef() {
+    if (window.crypto && crypto.getRandomValues) {
+      var a = new Uint8Array(12);
+      crypto.getRandomValues(a);
+      return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    }
+    return String(Date.now()) + Math.random().toString(16).slice(2);
+  }
+  function deviceName() {
+    var ua = navigator.userAgent || '';
+    var os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad'
+      : /Android/.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'Chromebook' : /Windows/.test(ua) ? 'Windows'
+      : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Other';
+    var browser = /SamsungBrowser/.test(ua) ? 'Samsung' : /Edg\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome'
+      : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+    return (os + ' ' + browser).trim();
+  }
+
+  function ensureToday() {
+    var today = localDateKey();
+    if (!day || day.date !== today) {
+      day = { date: today, entries: [] };
+      store.set('day', day);
+    }
+  }
+  function saveState() {
+    store.set('queue', queue);
+    store.set('day', day);
+  }
+  function entryByRef(ref) {
+    for (var i = 0; i < day.entries.length; i++) if (day.entries[i].ref === ref) return day.entries[i];
+    return null;
+  }
+  function personName(id) {
+    var p = roster && roster.get(id);
+    return p ? p.name : '';
+  }
+
+  // ------------------------------------------------------------ sound
+  var audio = null;
+  function beep(kind) {
+    if (!el('soundOn').checked) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var tones = kind === 'ok' ? [880, 1320] : kind === 'bad' ? [300, 220] : [660];
+      tones.forEach(function (f, i) {
+        var o = audio.createOscillator();
+        var g = audio.createGain();
+        o.frequency.value = f;
+        o.connect(g);
+        g.connect(audio.destination);
+        var t = audio.currentTime + i * 0.13;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        o.start(t);
+        o.stop(t + 0.13);
+      });
+    } catch (e) { /* no sound */ }
+  }
+
+  // ------------------------------------------------------------ result panel
+  var ICONS = { ok: '✓', already: '✓', saved: '✓', bad: '✕', info: 'i', idle: '✓' };
+  function show(kind, title, detail, ref) {
+    var box = el('result');
+    box.className = 'result ' + kind;
+    el('resultIcon').textContent = ICONS[kind] || '•';
+    el('resultTitle').textContent = title;
+    el('resultDetail').textContent = detail || '';
+    shownRef = ref || null;
+    var entry = ref ? entryByRef(ref) : null;
+    el('resultUndo').hidden = !(entry && canUndo(entry));
+    clearTimeout(idleTimer);
+    if (kind !== 'idle') idleTimer = setTimeout(showIdle, 8000);
+  }
+  function showIdle() {
+    show('idle', 'Ready', 'Scan a card, take a photo of it, or find a name.');
+  }
+  function showEntry(entry) {
+    var name = personName(entry.id) || entry.name || '';
+    var label = name || 'Card ' + entry.id;
+    if (entry.status === 'ok') {
+      show('ok', label, 'Checked in at ' + timeText(entry.time) + '.' + (inQueue(entry.ref) ? ' Sending…' : ''), entry.ref);
+    } else if (entry.status === 'already') {
+      show('already', label, entry.note || 'Already checked in today.', entry.ref);
+    } else if (entry.status === 'pending' && name) {
+      show('ok', label, 'Checked in at ' + timeText(entry.time) + '.' + (isOffline()
+        ? ' Saved on this device; it will send when the connection is back.' : ' Sending…'), entry.ref);
+    } else if (entry.status === 'pending') {
+      show(isOffline() ? 'saved' : 'info', label, isOffline()
+        ? 'This card isn\'t on this device\'s list yet. It\'s saved, and we\'ll check it when the connection is back.'
+        : 'Checking this card…', entry.ref);
+    } else if (entry.status === 'unknown') {
+      show('bad', 'Card not recognised', entry.id + ' isn\'t on the list. Check the card, or use "Find a name".', entry.ref);
+    } else if (entry.status === 'undone') {
+      show('info', label, 'Check-in undone.', entry.ref);
+    } else if (entry.status === 'error') {
+      show('bad', label, entry.note || 'That check-in didn\'t go through.', entry.ref);
+    }
+  }
+
+  // ------------------------------------------------------------ check in
+  function isOffline() {
+    return offline || navigator.onLine === false || !!lastProblem;
+  }
+  function inQueue(ref) {
+    return queue.some(function (op) { return op.ref === ref && op.type === 'in'; });
+  }
+  function canUndo(entry) {
+    return entry.status === 'ok' || entry.status === 'pending';
+  }
+
+  function checkIn(raw, how) {
+    ensureToday();
+    var match = String(raw || '').toUpperCase().match(idPattern);
+    if (!match) {
+      beep('bad');
+      show('bad', 'That isn\'t a SMILE card', String(raw || '').slice(0, 40) ? 'The scanner read "' + String(raw).slice(0, 40) + '".' : 'Nothing was read.');
+      return null;
+    }
+    var id = match[0];
+    var centre = el('centre').value;
+    if (!centre) {
+      beep('bad');
+      show('bad', 'Choose the centre first', 'Pick the centre at the top of the page, then scan again.');
+      el('centre').focus();
+      return null;
+    }
+    var earlier = day.entries.filter(function (e) {
+      return e.id === id && e.centre === centre && (e.status === 'ok' || e.status === 'pending' || e.status === 'already');
+    })[0];
+    if (earlier) {
+      beep('ok');
+      show('already', personName(id) || 'Card ' + id, 'Already checked in at ' + timeText(earlier.time) + '.', earlier.ref);
+      return earlier;
+    }
+    // A card that isn't on this device's list still goes to the sheet, which
+    // decides: the list may be older than the card.
+    var known = roster ? roster.has(id) : false;
+    var entry = { ref: newRef(), id: id, centre: centre, time: Date.now(), how: how, status: 'pending' };
+    day.entries.unshift(entry);
+    queue.push({ type: 'in', ref: entry.ref, id: id, centre: centre, time: entry.time, how: how, device: device });
+    saveState();
+    renderRecent();
+    beep(known ? 'ok' : 'info');
+    showEntry(entry);
+    sync();
+    return entry;
+  }
+
+  function undo(ref) {
+    var entry = entryByRef(ref);
+    if (!entry || !canUndo(entry)) return;
+    var queued = queue.filter(function (op) { return op.ref === ref && op.type === 'in'; });
+    if (queued.length) {
+      queue = queue.filter(function (op) { return op.ref !== ref; });
+    } else {
+      queue.push({ type: 'undo', ref: ref });
+    }
+    entry.status = 'undone';
+    saveState();
+    renderRecent();
+    showEntry(entry);
+    sync();
+  }
+
+  // ------------------------------------------------------------ sending
+  function sync() {
+    if (syncing || !config.key) return;
+    if (!queue.length) { renderConn(); return; }
+    syncing = true;
+    renderConn();
+    var batch = queue.slice(0, 50);
+    callServer('apiSync', [config.key, batch]).then(function (res) {
+      syncing = false;
+      offline = false;
+      lastProblem = '';
+      retryDelay = 5000;
+      var results = (res && res.results) || [];
+      var refs = {};
+      results.forEach(function (r) { refs[r.ref] = true; });
+      // Remove what the sheet answered, keep anything it didn't.
+      var sent = {};
+      batch.forEach(function (op) { if (refs[op.ref]) sent[op.ref + '|' + op.type] = true; });
+      queue = queue.filter(function (op) { return !sent[op.ref + '|' + op.type]; });
+      results.forEach(applyResult);
+      saveState();
+      renderRecent();
+      renderConn();
+      scheduleRefresh();
+      if (queue.length) sync();
+    }, function (err) {
+      syncing = false;
+      if (err.network) offline = true; else lastProblem = err.message;
+      renderConn();
+      if (shownRef) {
+        var shown = entryByRef(shownRef);
+        if (shown && shown.status === 'pending') showEntry(shown);
+      }
+      retryLater();
+    });
+  }
+
+  function applyResult(r) {
+    var entry = entryByRef(r.ref);
+    if (!entry) return;
+    if (r.name) entry.name = r.name;
+    if (entry.status === 'undone') return;
+    if (r.status === 'ok') {
+      entry.status = 'ok';
+    } else if (r.status === 'already') {
+      entry.status = 'already';
+      entry.note = r.message ? r.message.replace('.', ' (another device).') : 'Already checked in.';
+    } else if (r.status === 'unknown') {
+      entry.status = 'unknown';
+      if (shownRef === entry.ref) beep('bad');
+    } else if (r.status === 'undone') {
+      entry.status = 'undone';
+    } else {
+      entry.status = 'error';
+      entry.note = r.message;
+    }
+    if (shownRef === entry.ref) showEntry(entry);
+  }
+
+  function retryLater() {
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(function () { sync(); if (!bootstrapped) bootstrap(); }, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 60000);
+  }
+
+  var refreshTimer = null;
+  function scheduleRefresh() {
+    // Ask the sheet to update this centre's month tab once scanning goes quiet.
+    clearTimeout(refreshTimer);
+    var centre = el('centre').value;
+    if (!centre) return;
+    refreshTimer = setTimeout(function () {
+      callServer('apiRefreshCentre', [config.key, centre]).catch(function () { /* the hourly update will do it */ });
+    }, 30000);
+  }
+
+  function renderConn() {
+    var box = el('conn');
+    var waiting = queue.filter(function (op) { return op.type === 'in'; }).length;
+    box.className = 'conn';
+    if (lastProblem) {
+      box.classList.add('problem');
+      box.textContent = 'Problem: not sending';
+      showBanner(lastProblem + (waiting ? ' ' + waiting + ' check-in' + (waiting === 1 ? ' is' : 's are') + ' kept on this device.' : ''));
+      return;
+    }
+    hideBanner();
+    if (syncing) {
+      box.textContent = 'Sending…';
+    } else if (isOffline()) {
+      box.classList.add('offline');
+      box.textContent = 'Offline' + (waiting ? ': ' + waiting + ' waiting to send' : '');
+    } else {
+      box.classList.add('online');
+      box.textContent = waiting ? waiting + ' waiting to send' : 'Online: everything sent';
+    }
+  }
+  function showBanner(text) { el('banner').textContent = text; el('banner').hidden = false; }
+  function hideBanner() { el('banner').hidden = true; }
+
+  // ------------------------------------------------------------ recent list
+  var STATE_TEXT = {
+    ok: 'Checked in', pending: 'Waiting to send', already: 'Already checked in', unknown: 'Card not recognised',
+    undone: 'Undone', error: 'Didn\'t go through'
+  };
+  function renderRecent() {
+    ensureToday();
+    var list = el('recent');
+    list.textContent = '';
+    var counted = 0;
+    var multiCentre = day.entries.some(function (e) { return e.centre !== el('centre').value; });
+    day.entries.slice(0, 200).forEach(function (e) {
+      if (e.status === 'ok' || e.status === 'pending' || e.status === 'already') counted++;
+      var li = document.createElement('li');
+      if (e.status === 'undone') li.className = 'undone';
+      var t = document.createElement('span');
+      t.className = 'time';
+      t.textContent = timeText(e.time);
+      var who = document.createElement('span');
+      who.className = 'who';
+      var name = personName(e.id) || e.name || '';
+      who.textContent = (name ? name + ' (' + e.id + ')' : 'Card ' + e.id) + (multiCentre ? ', ' + e.centre : '');
+      var st = document.createElement('span');
+      st.className = 'state' + (e.status === 'pending' ? ' waiting' : (e.status === 'unknown' || e.status === 'error') ? ' bad' : '');
+      st.textContent = (STATE_TEXT[e.status] || e.status) + (e.status === 'ok' && inQueue(e.ref) ? ', sending' : '');
+      who.appendChild(st);
+      li.appendChild(t);
+      li.appendChild(who);
+      if (canUndo(e)) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'Undo';
+        b.setAttribute('aria-label', 'Undo check-in for ' + (name || e.id));
+        b.addEventListener('click', function () {
+          if (window.confirm('Undo the check-in for ' + (name || e.id) + '?')) undo(e.ref);
+        });
+        li.appendChild(b);
+      } else {
+        li.appendChild(document.createElement('span'));
+      }
+      list.appendChild(li);
+    });
+    el('count').textContent = counted;
+    el('recentEmpty').hidden = day.entries.length > 0;
+  }
+
+  // ------------------------------------------------------------ card number box (USB scanner)
+  var keyTimes = [];
+  // Event timestamps, not the clock: they're precise and don't jump.
+  el('code').addEventListener('keydown', function (e) {
+    if (e.key && e.key.length === 1) keyTimes.push(e.timeStamp);
+  });
+  function focusCodeBoxIfLaptop() {
+    if (finePointer) el('code').focus();
+  }
+  el('codeForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var value = el('code').value;
+    // A USB scanner "types" a whole code in a few milliseconds.
+    var fast = keyTimes.length >= 4 && (keyTimes[keyTimes.length - 1] - keyTimes[0]) / (keyTimes.length - 1) < 35;
+    keyTimes = [];
+    el('code').value = '';
+    if (!value.trim()) return;
+    checkIn(value, fast ? 'Scanner' : 'Typed');
+  });
+  // On a laptop with a USB scanner, keep the box ready for the next card.
+  var finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+  // A scanner types into whatever has focus. If that's a button (say Undo),
+  // move the typing to the card number box so its Enter doesn't press the button.
+  document.addEventListener('keydown', function (e) {
+    var tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (/INPUT|SELECT|TEXTAREA/.test(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key && e.key.length === 1 && e.key !== ' ' && el('find').hidden && el('confirm').hidden) {
+      keyTimes = [e.timeStamp];
+      el('code').focus();
+    }
+  }, true);
+
+  // ------------------------------------------------------------ QR reading
+  var canvas = el('canvas');
+  var ctx = canvas.getContext('2d', { willReadFrequently: true });
+  var detector = null;
+  if ('BarcodeDetector' in window) {
+    try {
+      window.BarcodeDetector.getSupportedFormats().then(function (formats) {
+        if (formats.indexOf('qr_code') !== -1) detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      }).catch(function () {});
+    } catch (e) { detector = null; }
+  }
+
+  function drawScaled(source, w, h, max) {
+    var scale = Math.min(1, max / Math.max(w, h));
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    return ctx.getImageData(0, 0, canvas.width, canvas.height);
+  }
+
+  function readWithJsQr(image, inversion) {
+    if (typeof window.jsQR !== 'function') return null;
+    var code = window.jsQR(image.data, image.width, image.height, { inversionAttempts: inversion });
+    return code && code.data ? code.data : null;
+  }
+
+  function readWithDetector(source) {
+    if (!detector) return Promise.resolve(null);
+    return detector.detect(source).then(function (codes) {
+      return codes && codes.length ? codes[0].rawValue : null;
+    }).catch(function () { return null; });
+  }
+
+  // Camera
+  var stream = null;
+  var scanning = false;
+  var lastCode = '';
+  var lastCodeAt = 0;
+  var cameraIdleTimer = null;
+
+  function cameraFailed(message) {
+    store.set('cameraBlocked', true);
+    preferPhoto();
+    beep('bad');
+    show('bad', 'The camera didn\'t open', message + ' Use "Take a photo of the card" instead: it reads the card from the photo.');
+    el('photoBtn').focus();
+  }
+
+  function preferPhoto() {
+    var actions = el('actions');
+    actions.insertBefore(el('photoBtn'), el('cameraBtn'));
+    el('photoBtn').classList.add('preferred');
+    el('cameraBtn').textContent = 'Try the camera again';
+  }
+
+  function startCamera() {
+    closeFind();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      cameraFailed('This browser can\'t use the camera on this page.');
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+      .then(function (s) {
+        stream = s;
+        var video = el('video');
+        video.srcObject = s;
+        el('camera').hidden = false;
+        el('cameraBtn').hidden = true;
+        store.set('cameraBlocked', false);
+        el('photoBtn').classList.remove('preferred');
+        return video.play();
+      })
+      .then(function () {
+        scanning = true;
+        armCameraIdle();
+        scanFrame();
+        el('camera').scrollIntoView({ block: 'nearest' });
+      })
+      .catch(function (err) {
+        stopCamera();
+        var name = err && err.name;
+        if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+          cameraFailed('This device has no camera we can use.');
+        } else if (name === 'NotReadableError') {
+          cameraFailed('Another app is using the camera.');
+        } else {
+          cameraFailed('The browser blocked the camera on this page.');
+        }
+      });
+  }
+
+  function stopCamera() {
+    scanning = false;
+    clearTimeout(cameraIdleTimer);
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    stream = null;
+    el('camera').hidden = true;
+    el('cameraBtn').hidden = false;
+  }
+
+  function armCameraIdle() {
+    // Turn the camera off after two quiet minutes, to save the battery.
+    clearTimeout(cameraIdleTimer);
+    cameraIdleTimer = setTimeout(function () {
+      stopCamera();
+      show('info', 'Camera turned off', 'It turns off after two minutes with no scans. Press "Scan with camera" to start again.');
+    }, 120000);
+  }
+
+  function scanFrame() {
+    if (!scanning) return;
+    var video = el('video');
+    if (video.readyState >= 2 && video.videoWidth) {
+      var found = null;
+      var image = drawScaled(video, video.videoWidth, video.videoHeight, 720);
+      var next = detector ? readWithDetector(canvas) : Promise.resolve(readWithJsQr(image, 'dontInvert'));
+      next.then(function (code) {
+        found = code;
+        if (found) onCameraCode(found);
+        setTimeout(scanFrame, found ? 1200 : 120);
+      });
+      return;
+    }
+    setTimeout(scanFrame, 150);
+  }
+
+  function onCameraCode(code) {
+    var now = Date.now();
+    if (code === lastCode && now - lastCodeAt < 5000) return;
+    lastCode = code;
+    lastCodeAt = now;
+    armCameraIdle();
+    checkIn(code, 'Camera');
+  }
+
+  // Photo: works even where a page isn't allowed to open the camera itself.
+  function readPhoto(file) {
+    show('info', 'Reading the photo…', 'This takes a moment.');
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var sizes = [1024, 1600, 700, 2400];
+      var i = 0;
+      function attempt() {
+        if (i >= sizes.length) {
+          URL.revokeObjectURL(url);
+          beep('bad');
+          show('bad', 'Couldn\'t read the code', 'Try again with the QR code filling more of the photo, in good light and not blurred. Or use "Find a name".');
+          return;
+        }
+        var max = sizes[i++];
+        var image = drawScaled(img, img.naturalWidth, img.naturalHeight, max);
+        readWithDetector(canvas).then(function (code) {
+          code = code || readWithJsQr(image, 'attemptBoth');
+          if (code) {
+            URL.revokeObjectURL(url);
+            checkIn(code, 'Photo');
+          } else {
+            setTimeout(attempt, 0);
+          }
+        });
+      }
+      attempt();
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      beep('bad');
+      show('bad', 'Couldn\'t open the photo', 'Try taking it again.');
+    };
+    img.src = url;
+  }
+
+  el('cameraBtn').addEventListener('click', startCamera);
+  el('cameraStop').addEventListener('click', function () { stopCamera(); showIdle(); });
+  el('photoBtn').addEventListener('click', function () { closeFind(); el('photoInput').click(); });
+  el('photoInput').addEventListener('change', function () {
+    var file = el('photoInput').files && el('photoInput').files[0];
+    el('photoInput').value = '';
+    if (file) readPhoto(file);
+  });
+
+  // ------------------------------------------------------------ find a name
+  var picked = null;
+  function fold(s) {
+    return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '');
+  }
+  function openFind() {
+    stopCamera();
+    el('find').hidden = false;
+    el('findInput').value = '';
+    renderFind();
+    el('findInput').focus();
+  }
+  function closeFind() {
+    el('find').hidden = true;
+    el('confirm').hidden = true;
+    picked = null;
+  }
+  function renderFind() {
+    var list = el('findList');
+    list.textContent = '';
+    el('confirm').hidden = true;
+    if (!roster) {
+      el('findHint').textContent = 'The names list hasn\'t loaded yet (no connection). Type the number printed on the card instead.';
+      return;
+    }
+    var q = fold(el('findInput').value).trim();
+    if (q.length < 2) {
+      el('findHint').textContent = 'Type at least two letters.';
+      return;
+    }
+    var words = q.split(/\s+/);
+    var hits = [];
+    roster.forEach(function (p, id) {
+      var name = fold(p.name);
+      if (words.every(function (w) { return name.indexOf(w) !== -1; }) || id.toLowerCase() === q) hits.push({ id: id, name: p.name, role: p.role });
+    });
+    hits.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    el('findHint').textContent = hits.length ? (hits.length > 8 ? 'Showing 8 of ' + hits.length + '. Type more of the name.' : '') : 'No one by that name. Check the spelling, or ask the admin to add them.';
+    hits.slice(0, 8).forEach(function (p) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = p.name + ' ';
+      var r = document.createElement('span');
+      r.className = 'role';
+      r.textContent = '(' + (p.role || 'no role') + ', ' + p.id + ')';
+      b.appendChild(r);
+      b.addEventListener('click', function () {
+        picked = p;
+        el('confirmName').textContent = p.name;
+        el('confirmCentre').textContent = el('centre').value || 'no centre chosen';
+        el('confirm').hidden = false;
+        el('confirmYes').focus();
+      });
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+  }
+  el('findBtn').addEventListener('click', openFind);
+  el('findClose').addEventListener('click', function () { closeFind(); el('findBtn').focus(); });
+  el('findInput').addEventListener('input', renderFind);
+  el('confirmNo').addEventListener('click', function () { el('confirm').hidden = true; picked = null; el('findInput').focus(); });
+  el('confirmYes').addEventListener('click', function () {
+    if (!picked) return;
+    var p = picked;
+    closeFind();
+    checkIn(p.id, 'Manual');
+    if (finePointer) el('code').focus(); else el('findBtn').focus();
+  });
+
+  // ------------------------------------------------------------ centre
+  function weekdayToday() { return new Date().getDay(); }
+  function renderCentres() {
+    var select = el('centre');
+    var remembered = store.get('centre', '');
+    var today = weekdayToday();
+    var todays = centres.filter(function (c) { return (c.weekdays || []).indexOf(today) !== -1; });
+    select.textContent = '';
+    var blank = document.createElement('option');
+    blank.value = '';
+    blank.textContent = 'Choose the centre…';
+    select.appendChild(blank);
+    centres.forEach(function (c) {
+      var o = document.createElement('option');
+      o.value = c.name;
+      o.textContent = c.name + ((c.weekdays || []).indexOf(today) !== -1 ? ' (class today)' : '');
+      select.appendChild(o);
+    });
+    var names = centres.map(function (c) { return c.name; });
+    if (todays.length === 1 && (!remembered || todays.map(function (c) { return c.name; }).indexOf(remembered) === -1)) {
+      select.value = todays[0].name;
+    } else if (names.indexOf(remembered) !== -1) {
+      select.value = remembered;
+    }
+    renderCentreHint();
+  }
+  function renderCentreHint() {
+    var chosen = el('centre').value;
+    var c = centres.filter(function (x) { return x.name === chosen; })[0];
+    var hint = el('centreHint');
+    if (!chosen) {
+      hint.textContent = 'Choose where you are, so each check-in goes to the right centre.';
+      hint.hidden = false;
+    } else if (c && (c.weekdays || []).indexOf(weekdayToday()) === -1) {
+      hint.textContent = chosen + ' doesn\'t usually have a class today. Check-ins still count.';
+      hint.hidden = false;
+    } else {
+      hint.hidden = true;
+    }
+  }
+  el('centre').addEventListener('change', function () {
+    store.set('centre', el('centre').value);
+    renderCentreHint();
+    renderRecent();
+  });
+  function renderToday() {
+    var d = new Date();
+    var days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    el('today').textContent = days[d.getDay()] + ' ' + d.getDate() + ' ' + months[d.getMonth()];
+  }
+
+  // ------------------------------------------------------------ start
+  function bootstrap() {
+    return callServer('apiBootstrap', [config.key]).then(function (data) {
+      bootstrapped = true;
+      lastProblem = '';
+      offline = false;
+      programme = data.programme || programme;
+      el('programme').textContent = programme;
+      document.title = programme + ' check-in';
+      centres = data.centres || [];
+      store.set('centres', centres.map(function (x) { return { name: x.name, weekdays: x.weekdays }; }));
+      if (data.idPattern) idPattern = new RegExp(data.idPattern, 'i');
+      roster = new Map();
+      (data.people || []).forEach(function (p) { roster.set(p.id, { name: p.name, role: p.role }); });
+      var keep = el('centre').value;
+      renderCentres();
+      if (keep) el('centre').value = keep;
+      renderCentreHint();
+      renderRecent();
+      renderConn();
+      sync();
+    }, function (err) {
+      if (err.network) offline = true; else lastProblem = err.message;
+      // Offline at the start: scans still work and are kept until we can send.
+      if (!centres.length) {
+        var saved = store.get('centres', []);
+        centres = saved;
+        renderCentres();
+      }
+      renderConn();
+      retryLater();
+    });
+  }
+
+  function start() {
+    ensureToday();
+    renderToday();
+    el('deviceLine').textContent = 'This device: ' + device + '.';
+    if (store.get('cameraBlocked', false)) preferPhoto();
+    renderRecent();
+    renderConn();
+    showIdle();
+    getConfig().then(function (c) {
+      if (!c) {
+        el('app').hidden = true;
+        el('needsLink').hidden = false;
+        el('conn').textContent = 'Not connected';
+        return;
+      }
+      config = c;
+      bootstrap();
+      // Remember the centre names (not people) so the page still works if it reloads offline.
+      setInterval(function () {
+        if (queue.length && !syncing) sync();
+        if (!bootstrapped) bootstrap();
+        ensureToday();
+        renderToday();
+      }, 15000);
+      // Refresh the names list every ten minutes, for people added today.
+      setInterval(function () { if (bootstrapped) bootstrap(); }, 600000);
+      focusCodeBoxIfLaptop();
+    });
+  }
+
+  window.addEventListener('online', function () { retryDelay = 5000; offline = false; renderConn(); sync(); if (!bootstrapped) bootstrap(); });
+  window.addEventListener('offline', function () { offline = true; renderConn(); });
+  window.addEventListener('beforeunload', function (e) {
+    if (queue.length) {
+      e.preventDefault();
+      e.returnValue = 'Some check-ins haven\'t been sent yet.';
+      return e.returnValue;
+    }
+  });
+
+  // For tests: lets a test drive the page without a real scanner.
+  window.SMILE_SCANNER = { checkIn: checkIn, sync: sync, state: function () { return { queue: queue, day: day, roster: !!roster }; } };
+
+  start();
+})();
+</script>
+</body>
+</html>
