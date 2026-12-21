@@ -45,7 +45,7 @@ function loadDemoData() {
   }
   const answer = ui.alert('Load made-up test data?',
     'This adds ' + DEMO_PEOPLE.length + ' made-up people and six weeks of made-up check-ins, and puts six rows in the Import tab ' +
-    'so you can try an import (three of them have deliberate problems). Remove it all later with ' +
+    'so you can try an import (four of them have deliberate problems). Remove it all later with ' +
     'Project SMILE > Testing and security > Remove made-up test data.', ui.ButtonSet.OK_CANCEL);
   if (answer !== ui.Button.OK) return false;
   const lock = LockService.getScriptLock();
